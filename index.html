@@ -1,0 +1,58 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Reproductor de audio · Salmos 365 Vol. 1</title><meta name="description" content="Salmos 365 Vol. 1: audio en español una vez, coreano 3 veces y palabras clave.">
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;background:#f6efe3;color:#2b2118}
+.wrap{max-width:760px;margin:auto;padding:20px 16px 110px}header{text-align:center;padding:14px 0 4px}
+.eyebrow{color:#b03a2e;font-weight:800;letter-spacing:.14em;font-size:13px}h1{font-family:Georgia,serif;font-size:34px;margin:8px 0}
+.card{background:#fffdf7;border:1px solid #e7dcc8;border-radius:24px;padding:22px;margin:16px 0;text-align:center}
+.ko{font-size:24px;font-weight:700;line-height:1.6}.en{font-size:12px;font-weight:400;color:#7a6a58;line-height:1.6}
+.pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0}.pill{background:#efe4cf;border-radius:999px;padding:8px 14px;font-weight:700}.pill b{color:#b03a2e}
+#play{width:118px;height:118px;border-radius:50%;border:0;background:#b03a2e;color:#fff;cursor:pointer;display:block;margin:14px auto}
+#play svg{width:44px;height:44px;margin-left:8px}
+.verse,.word{background:#fffdf7;border:1px solid #e7dcc8;border-radius:16px;padding:14px 16px;margin:10px 0;cursor:pointer;text-align:left;width:100%;color:inherit}
+.verse.active{border-color:#c0392b;background:#fdf3e7}.verse.active .ko,.word.active .wko{color:#c0392b}.kw.on{color:#c0392b}.word.active{border-color:#c0392b;background:#fdf3e7}.wko{font-size:23px;font-weight:800}.wen{font-size:13px;font-weight:400;color:#7a6a58}
+.days{display:flex;gap:8px;flex-wrap:wrap}.days{max-height:180px;overflow:auto;padding:4px}.days button{flex:1;min-width:58px;padding:12px 4px;border-radius:999px;border:1px solid #e7dcc8;background:#fffdf7;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.days button.on{background:#b03a2e;color:#fff}
+.mini{position:fixed;left:0;right:0;bottom:0;background:#ffffff;border-top:1px solid #e5e5e5;padding:12px 16px;display:flex;align-items:center;gap:12px;color:#222}
+.mini button{width:52px;height:52px;border-radius:50%;border:0;background:#b03a2e;color:#fff;cursor:pointer;flex:none}
+.mini .t{flex:1}.mini small{color:#666}.speed{border:1px solid #ddd!important;background:#fff!important;color:#222!important;width:auto!important;height:auto!important;border-radius:999px!important;padding:10px 14px;font-weight:800}
+footer{text-align:center;color:#7a6a58;font-size:12px;margin-top:20px;line-height:1.6}</style></head><body><main class="wrap">
+<header><div class="eyebrow" id="eyebrow">DÍA 1 DE 365</div><h1>Salmos 365 Vol. 1 · Audio</h1></header>
+<section class="card"><div class="ko" id="ko"></div><div class="en" id="en"></div>
+<div class="pills"><span class="pill"><b>1</b> Español una vez</span><span class="pill"><b>2</b> Coreano 3 veces</span><span class="pill"><b>3</b> Palabras clave</span></div>
+<button id="play" aria-label="Escuchar la lección completa"><svg viewBox="0 0 24 24"><path d="M7 4.5v15c0 1.4 1.5 2.2 2.7 1.5l11-7.5c1.1-.7 1.1-2.3 0-3l-11-7.5C8.5 2.3 7 3.1 7 4.5z" fill="#fff"/></svg></button>
+<div><b>Escuchar la lección completa</b></div><div id="status" class="en"></div></section>
+<h2>Versículos</h2><section id="verses"></section><h2>Palabras clave</h2><section id="words"></section>
+<h2>Día</h2><section class="days" id="days"></section>
+<div style="display:flex;gap:8px;margin-top:14px"><button class="verse" id="prev" style="text-align:center">← Día anterior</button><button class="verse" id="next" style="text-align:center">Día siguiente →</button></div>
+<footer>Seoulllust · Salmos 365 Vol. 1<br>Coreano: Gaeyeok Hangul (1961) · Español: Reina-Valera 1909</footer></main>
+<div class="mini"><button id="miniPlay" aria-label="Play">▶</button><div class="t"><b id="miniTitle">Toca reproducir</b><br><small id="miniTime">0:00 / 0:00</small></div><button class="speed" id="speed">1.0×</button></div>
+<audio id="audio" playsinline preload="auto"></audio>
+<script>
+let DAYS=[],idx=0,queue=[],qi=-1,speed=1;window.AUDIO={};const loadedDays={};function loadDay(n){if(loadedDays[n])return loadedDays[n];loadedDays[n]=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='audio-data/bundle-'+String(Math.ceil(n/30)).padStart(2,'0')+'.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});return loadedDays[n]}function src(s){return window.AUDIO[s]?'data:audio/mpeg;base64,'+window.AUDIO[s]:s}
+const $=id=>document.getElementById(id),au=$('audio');let cur=null;
+function esc(t){return t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function koSpans(t){return t.split(/\s+/).map(w=>'<span class="kw">'+esc(w)+'</span>').join(' ')}
+function fmt(s){s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function render(){const d=DAYS[idx];$('eyebrow').textContent=(d.ref+' · DÍA '+d.day+' DE 365').toUpperCase();
+$('ko').textContent=d.verses.map(v=>v.ko).join(' ');$('en').textContent=d.verses.map(v=>v.es).join(' ');
+$('verses').innerHTML=d.verses.map((v,i)=>`<button class="verse" data-v="${i}"><div class="en">${esc(v.ref)}</div><div class="ko">${koSpans(v.ko)}</div><div class="en">${esc(v.es)}</div></button>`).join('');
+$('words').innerHTML=d.words.map((w,i)=>`<button class="word" data-w="${i}"><span class="wko">${esc(w.ko)}</span> <span class="wen">${esc(w.es)}</span></button>`).join('');
+$('days').innerHTML=DAYS.map((x,i)=>`<button data-d="${i}" class="${i===idx?'on':''}">Día ${x.day}</button>`).join('');
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>playQueue([{s:d.verses[+b.dataset.v].esSrc,label:'Español',v:+b.dataset.v},{s:d.verses[+b.dataset.v].src,label:'Coreano',v:+b.dataset.v,ko:true}]));
+document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>playQueue([{s:d.words[+b.dataset.w].esSrc,label:'Palabra clave — Español',w:+b.dataset.w},{s:d.words[+b.dataset.w].koSrc,label:'Palabra clave — Coreano',w:+b.dataset.w,ko:true}]));
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{idx=+b.dataset.d;au.pause();history.replaceState(null,'','?day='+(idx+1));render()});
+const on=document.querySelector('.days button.on');if(on){const box=$('days');box.scrollTop=on.offsetTop-box.clientHeight/2+on.clientHeight/2;}loadDay(d.day);}
+function lesson(){const d=DAYS[idx],q=[];d.verses.forEach((v,i)=>q.push({s:v.esSrc,label:'Paso 1 · Español una vez',v:i}));
+for(let r=1;r<=3;r++)d.verses.forEach((v,i)=>q.push({s:v.src,label:'Paso 2 · Coreano '+r+' de 3',v:i,ko:true}));
+d.words.forEach((w,i)=>{q.push({s:w.esSrc,label:'Paso 3 · Palabras clave',w:i});q.push({s:w.koSrc,label:'Paso 3 · Palabras clave',w:i,ko:true})});return q}
+function playQueue(q){queue=q;qi=-1;$('status').textContent='Cargando audio...';loadDay(DAYS[idx].day).then(next).catch(()=>{$('status').textContent='No se pudo cargar el audio. Revisa tu conexión.'})}
+function clearHi(){document.querySelectorAll('.verse.active,.word.active').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.kw.on').forEach(e=>e.classList.remove('on'))}
+function hi(it){clearHi();cur=it;let el=null;if(it.v!=null)el=document.querySelector('[data-v="'+it.v+'"]');if(it.w!=null)el=document.querySelector('[data-w="'+it.w+'"]');if(el){el.classList.add('active');el.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+function next(){qi++;if(qi>=queue.length){clearHi();cur=null;$('status').textContent='Listo. ¡Bien hecho hoy!';$('miniTitle').textContent='Toca reproducir';return}
+const it=queue[qi];hi(it);au.src=src(it.s);au.playbackRate=speed;$('status').textContent=it.label;$('miniTitle').textContent=it.label;au.play().catch(()=>{$('status').textContent='Toca reproducir'})}
+au.onended=next;au.ontimeupdate=()=>{$('miniTime').textContent=fmt(au.currentTime)+' / '+fmt(au.duration);if(cur&&cur.ko&&cur.v!=null&&au.duration>0){const el=document.querySelector('[data-v="'+cur.v+'"]');if(el){const ws=el.querySelectorAll('.kw');const n=Math.min(ws.length-1,Math.floor(au.currentTime/au.duration*ws.length));ws.forEach((w,i)=>w.classList.toggle('on',i===n))}}};
+$('play').onclick=()=>playQueue(lesson());$('miniPlay').onclick=()=>{if(au.src&&!au.ended){au.paused?au.play():au.pause()}else playQueue(lesson())};
+$('prev').onclick=()=>{if(idx>0){idx--;history.replaceState(null,'','?day='+(idx+1));render()}};$('next').onclick=()=>{if(idx<DAYS.length-1){idx++;history.replaceState(null,'','?day='+(idx+1));render()}};
+$('speed').onclick=()=>{speed=speed===1?1.25:1;$('speed').textContent=speed.toFixed(2).replace(/0$/,'')+'×';au.playbackRate=speed};
+fetch('days.json').then(r=>r.json()).then(d=>{DAYS=d.days;const p=new URLSearchParams(location.search),sd=parseInt(p.get('day')||'1',10);if(sd>=1&&sd<=DAYS.length)idx=sd-1;render()});
+</script></body></html>
