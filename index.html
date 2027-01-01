@@ -8,8 +8,8 @@
 .pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0}.pill{background:#efe4cf;border-radius:999px;padding:8px 14px;font-weight:700}.pill b{color:#b03a2e}
 #play{width:118px;height:118px;border-radius:50%;border:0;background:#b03a2e;color:#fff;cursor:pointer;display:block;margin:14px auto}
 #play svg{width:44px;height:44px;margin-left:8px}
-.verse,.word{background:#fffdf7;border:1px solid #e7dcc8;border-radius:16px;padding:14px 16px;margin:10px 0;cursor:pointer;text-align:left;width:100%;color:inherit}
-.verse.active{border-color:#c0392b;background:#fdf3e7}.verse.active .ko,.word.active .wko{color:#c0392b}.kw.on{color:#c0392b}.word.active{border-color:#c0392b;background:#fdf3e7}.wko{font-size:23px;font-weight:800}.wen{font-size:13px;font-weight:400;color:#7a6a58}
+.verse,.word{background:#fffdf7;border:1px solid #e7dcc8;border-radius:16px;padding:14px 16px;margin:10px 0;cursor:pointer;text-align:left;width:100%;color:inherit;scroll-margin-top:14px;scroll-margin-bottom:104px}
+.verse.active{border-color:#c0392b;background:#fdf3e7}.word.active .wko{color:#c0392b}.kw.on{color:#c0392b}.word.active{border-color:#c0392b;background:#fdf3e7}.wko{font-size:23px;font-weight:800}.wen{font-size:13px;font-weight:400;color:#7a6a58}
 .days{display:flex;gap:8px;flex-wrap:wrap}.days{max-height:180px;overflow:auto;padding:4px}.days button{flex:1;min-width:58px;padding:12px 4px;border-radius:999px;border:1px solid #e7dcc8;background:#fffdf7;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .days button.on{background:#b03a2e;color:#fff}
 .mini{position:fixed;left:0;right:0;bottom:0;background:#ffffff;border-top:1px solid #e5e5e5;padding:12px 16px;display:flex;align-items:center;gap:12px;color:#222}
@@ -28,7 +28,7 @@ footer{text-align:center;color:#7a6a58;font-size:12px;margin-top:20px;line-heigh
 <div class="mini"><button id="miniPlay" aria-label="Play">▶</button><div class="t"><b id="miniTitle">Toca reproducir</b><br><small id="miniTime">0:00 / 0:00</small></div><button class="speed" id="speed">1.0×</button></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-let DAYS=[],idx=0,queue=[],qi=-1,speed=1;window.AUDIO={};const loadedDays={};function loadDay(n){if(loadedDays[n])return loadedDays[n];loadedDays[n]=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='audio-data/bundle-'+String(Math.ceil(n/30)).padStart(2,'0')+'.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});return loadedDays[n]}function src(s){return window.AUDIO[s]?'data:audio/mpeg;base64,'+window.AUDIO[s]:s}
+let DAYS=[],idx=0,queue=[],qi=-1,speed=1;window.AUDIO={};const loadedDays={};const SPEEDS=[0.75,1,1.25];function loadDay(n){if(loadedDays[n])return loadedDays[n];loadedDays[n]=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='audio-data/bundle-'+String(Math.ceil(n/30)).padStart(2,'0')+'.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});return loadedDays[n]}function src(s){return window.AUDIO[s]?'data:audio/mpeg;base64,'+window.AUDIO[s]:s}
 const $=id=>document.getElementById(id),au=$('audio');let cur=null;
 function esc(t){return t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function koSpans(t){return t.split(/\s+/).map(w=>'<span class="kw">'+esc(w)+'</span>').join(' ')}
@@ -40,19 +40,23 @@ $('words').innerHTML=d.words.map((w,i)=>`<button class="word" data-w="${i}"><spa
 $('days').innerHTML=DAYS.map((x,i)=>`<button data-d="${i}" class="${i===idx?'on':''}">Día ${x.day}</button>`).join('');
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>playQueue([{s:d.verses[+b.dataset.v].esSrc,label:'Español',v:+b.dataset.v},{s:d.verses[+b.dataset.v].src,label:'Coreano',v:+b.dataset.v,ko:true}]));
 document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>playQueue([{s:d.words[+b.dataset.w].esSrc,label:'Palabra clave — Español',w:+b.dataset.w},{s:d.words[+b.dataset.w].koSrc,label:'Palabra clave — Coreano',w:+b.dataset.w,ko:true}]));
-document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{idx=+b.dataset.d;au.pause();history.replaceState(null,'','?day='+(idx+1));render()});
-const on=document.querySelector('.days button.on');if(on){const box=$('days');box.scrollTop=on.offsetTop-box.clientHeight/2+on.clientHeight/2;}loadDay(d.day);}
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>goDay(+b.dataset.d));
+const box=$('days'),on=box.querySelector('button.on');
+if(on)box.scrollTop+=on.getBoundingClientRect().top-box.getBoundingClientRect().top-(box.clientHeight-on.clientHeight)/2;
+loadDay(d.day);}
 function lesson(){const d=DAYS[idx],q=[];d.verses.forEach((v,i)=>q.push({s:v.esSrc,label:'Paso 1 · Español una vez',v:i}));
 for(let r=1;r<=3;r++)d.verses.forEach((v,i)=>q.push({s:v.src,label:'Paso 2 · Coreano '+r+' de 3',v:i,ko:true}));
 d.words.forEach((w,i)=>{q.push({s:w.esSrc,label:'Paso 3 · Palabras clave',w:i});q.push({s:w.koSrc,label:'Paso 3 · Palabras clave',w:i,ko:true})});return q}
-function playQueue(q){queue=q;qi=-1;$('status').textContent='Cargando audio...';loadDay(DAYS[idx].day).then(next).catch(()=>{$('status').textContent='No se pudo cargar el audio. Revisa tu conexión.'})}
+function stopAudio(){au.pause();au.removeAttribute('src');au.load();queue=[];qi=-1;cur=null;clearHi();$('status').textContent='';$('miniTitle').textContent='Toca reproducir';$('miniTime').textContent='0:00 / 0:00';$('miniPlay').textContent='▶'}
+function goDay(n){if(n<0||n>=DAYS.length||n===idx)return;stopAudio();idx=n;history.replaceState(null,'','?day='+(idx+1));render();window.scrollTo(0,0)}
+function playQueue(q){stopAudio();queue=q;qi=-1;$('status').textContent='Cargando audio...';loadDay(DAYS[idx].day).then(next).catch(()=>{$('status').textContent='No se pudo cargar el audio. Revisa tu conexión.'})}
 function clearHi(){document.querySelectorAll('.verse.active,.word.active').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.kw.on').forEach(e=>e.classList.remove('on'))}
-function hi(it){clearHi();cur=it;let el=null;if(it.v!=null)el=document.querySelector('[data-v="'+it.v+'"]');if(it.w!=null)el=document.querySelector('[data-w="'+it.w+'"]');if(el){el.classList.add('active');el.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+function hi(it){clearHi();cur=it;let el=null;if(it.v!=null)el=document.querySelector('[data-v="'+it.v+'"]');if(it.w!=null)el=document.querySelector('[data-w="'+it.w+'"]');if(el){el.classList.add('active');const r=el.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)el.scrollIntoView({block:'nearest',behavior:'smooth'})}}
 function next(){qi++;if(qi>=queue.length){clearHi();cur=null;$('status').textContent='Listo. ¡Bien hecho hoy!';$('miniTitle').textContent='Toca reproducir';return}
 const it=queue[qi];hi(it);au.src=src(it.s);au.playbackRate=speed;$('status').textContent=it.label;$('miniTitle').textContent=it.label;au.play().catch(()=>{$('status').textContent='Toca reproducir'})}
-au.onended=next;au.ontimeupdate=()=>{$('miniTime').textContent=fmt(au.currentTime)+' / '+fmt(au.duration);if(cur&&cur.ko&&cur.v!=null&&au.duration>0){const el=document.querySelector('[data-v="'+cur.v+'"]');if(el){const ws=el.querySelectorAll('.kw');const n=Math.min(ws.length-1,Math.floor(au.currentTime/au.duration*ws.length));ws.forEach((w,i)=>w.classList.toggle('on',i===n))}}};
+au.onended=next;au.onplay=()=>{$('miniPlay').textContent='⏸'};au.onpause=()=>{$('miniPlay').textContent='▶'};au.ontimeupdate=()=>{$('miniTime').textContent=fmt(au.currentTime)+' / '+fmt(au.duration);if(cur&&cur.ko&&cur.v!=null&&au.duration>0){const el=document.querySelector('[data-v="'+cur.v+'"]');if(el){const ws=el.querySelectorAll('.kw');const n=Math.min(ws.length-1,Math.floor(au.currentTime/au.duration*ws.length));ws.forEach((w,i)=>w.classList.toggle('on',i===n))}}};
 $('play').onclick=()=>playQueue(lesson());$('miniPlay').onclick=()=>{if(au.src&&!au.ended){au.paused?au.play():au.pause()}else playQueue(lesson())};
-$('prev').onclick=()=>{if(idx>0){idx--;history.replaceState(null,'','?day='+(idx+1));render()}};$('next').onclick=()=>{if(idx<DAYS.length-1){idx++;history.replaceState(null,'','?day='+(idx+1));render()}};
-$('speed').onclick=()=>{speed=speed===1?1.25:1;$('speed').textContent=speed.toFixed(2).replace(/0$/,'')+'×';au.playbackRate=speed};
+$('prev').onclick=()=>goDay(idx-1);$('next').onclick=()=>goDay(idx+1);
+$('speed').onclick=()=>{speed=SPEEDS[(SPEEDS.indexOf(speed)+1)%SPEEDS.length];$('speed').textContent=speed.toFixed(2).replace(/0$/,'')+'×';au.playbackRate=speed};
 fetch('days.json').then(r=>r.json()).then(d=>{DAYS=d.days;const p=new URLSearchParams(location.search),sd=parseInt(p.get('day')||'1',10);if(sd>=1&&sd<=DAYS.length)idx=sd-1;render()});
 </script></body></html>
